@@ -1,0 +1,14 @@
+name: PartyBoat
+version: 1.1.2
+main: com.saintgeorgee.partyboat.paper.PartyBoatPaperPlugin
+api-version: '1.21'
+author: SaintGeorgee
+description: Shared Party Boat controls for Party Boat Fabric clients.
+commands:
+  partyboat:
+    description: Create and manage a Party Boat party.
+    usage: /partyboat invite <player>|accept|decline|leave|operator
+permissions:
+  partyboat.use:
+    description: Allows use of Party Boat commands.
+    default: true

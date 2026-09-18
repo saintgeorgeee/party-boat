@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "partyboat",
+  "version": "${version}",
+  "name": "Party Boat",
+  "description": "Client component for Party Boat Paper servers.",
+  "authors": ["SaintGeorgee"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.saintgeorgee.partyboat.client.PartyBoatClient"
+    ]
+  },
+  "mixins": [
+    "partyboat.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

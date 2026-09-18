@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.saintgeorgee.partyboat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "client.ClientAbstractBoatEntityMixin",
+    "client.PluginPayloadS2CPacketMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
