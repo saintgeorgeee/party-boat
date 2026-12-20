@@ -2,6 +2,8 @@
 
 Party Boat lets two players share control of a boat
 
+[Download client and server plugin](https://saintgeorgeee.github.io/party-boat/)
+
 ## Projects
 
 - `fabric-client`: the Fabric client mod required by both players.
