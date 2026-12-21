@@ -9,6 +9,7 @@ final class PartyBoatParty {
 	private PartyBoatInputState memberInput = PartyBoatInputState.EMPTY;
 	private int hostInputAge;
 	private int memberInputAge;
+	private boolean hostSteers = true;
 
 	PartyBoatParty(UUID hostUuid, UUID memberUuid) {
 		this.hostUuid = hostUuid;
@@ -23,8 +24,12 @@ final class PartyBoatParty {
 		return memberUuid;
 	}
 
-	boolean contains(UUID playerUuid) {
-		return hostUuid.equals(playerUuid) || memberUuid.equals(playerUuid);
+	boolean hostSteers() {
+		return hostSteers;
+	}
+
+	void switchControls() {
+		hostSteers = !hostSteers;
 	}
 
 	void setInput(UUID playerUuid, PartyBoatInputState input) {
@@ -47,6 +52,8 @@ final class PartyBoatParty {
 	}
 
 	PartyBoatInputState combinedInput() {
-		return new PartyBoatInputState(hostInput.forward(), hostInput.back(), memberInput.left(), memberInput.right());
+		PartyBoatInputState throttle = hostSteers ? memberInput : hostInput;
+		PartyBoatInputState steering = hostSteers ? hostInput : memberInput;
+		return new PartyBoatInputState(throttle.forward(), throttle.back(), steering.left(), steering.right());
 	}
 }

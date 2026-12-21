@@ -1,20 +1,20 @@
 # Party Boat Fabric Client 1.21.4
 
-Client component for a Paper 1.21.4 server running the Party Boat Paper plugin. Current build: `1.0.1`.
+Party Boat client 1.2.0 for Minecraft 1.21.4.
 
 ## Install
 
 1. Install Fabric Loader, Fabric API, and this jar for Minecraft 1.21.4.
-2. Connect to a Paper server with `party-boat-paper-1.0.0.jar` installed.
-3. Both players must have this exact Party Boat client version installed.
+2. Connect to a Paper server with `party-boat-paper-1.2.0.jar` installed.
 
 ## Use
 
-- `/partyboat party <player>` sends a request.
-- `/partyboat party accept` joins the host.
-- `/partyboat party leave` ends the party.
+- `/partyboat invite <player>` sends a request.
+- `/partyboat accept` joins the host.
+- `/partyboat switch` swaps the controls (host only).
+- `/partyboat leave` ends the party.
 
-The host operates forward/back with W/S. The invited passenger operates left/right with A/D. There is deliberately no Party Boat GUI in this edition.
+In Regular (default), the host steers with A/D and the passenger controls throttle with W/S. Goofy reverses these roles. The host's keys take effect locally in both modes.
 
 ## Disclaimer
 

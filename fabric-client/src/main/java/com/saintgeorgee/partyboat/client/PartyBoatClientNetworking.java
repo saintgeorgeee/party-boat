@@ -4,6 +4,7 @@ import com.saintgeorgee.partyboat.PartyBoatCombinedInputPayload;
 import com.saintgeorgee.partyboat.PartyBoatHelloPayload;
 import com.saintgeorgee.partyboat.PartyBoatInputPayload;
 import com.saintgeorgee.partyboat.PartyBoatInputState;
+import com.saintgeorgee.partyboat.PartyBoatProtocol;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
@@ -18,11 +19,11 @@ public final class PartyBoatClientNetworking {
 		// Fabric advertises receiver channels to vanilla/Paper servers through minecraft:register.
 		// The Paper payload itself is decoded by PluginPayloadS2CPacketMixin before this receiver runs.
 		ClientPlayNetworking.registerGlobalReceiver(PartyBoatCombinedInputPayload.ID, (payload, context) ->
-				PartyBoatClientState.receiveCombinedInput(payload.boatEntityId(), payload.input()));
+				PartyBoatClientState.receiveCombinedInput(payload.boatEntityId(), payload.input(), payload.hostSteers()));
 	}
 
 	public static void sendHello() {
-		ClientPlayNetworking.send(new PartyBoatHelloPayload(1));
+		ClientPlayNetworking.send(new PartyBoatHelloPayload(PartyBoatProtocol.VERSION));
 	}
 
 	public static void sendInput(PartyBoatInputState input) {

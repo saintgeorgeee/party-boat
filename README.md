@@ -13,13 +13,14 @@ Party Boat lets two players share control of a boat
 
 ## Current Setup
 
-Install the Fabric client mod and Fabric API on both clients. Install the Paper plugin on the server. The host controls throttle with W/S; the passenger controls steering with A/D.
+Install the Fabric client mod and Fabric API on both clients. Install the Paper plugin on the server. In Regular (default), the host steers with A/D and the passenger controls throttle with W/S. Goofy reverses these roles.
 
 Current commands:
 
 - `/partyboat invite <player>`
 - `/partyboat accept`
 - `/partyboat decline`
+- `/partyboat switch` lets the host swap W/S and A/D with the passenger without changing seats. Run it again to switch back.
 - `/partyboat leave`
 - `/partyboat operator` for server operators
 

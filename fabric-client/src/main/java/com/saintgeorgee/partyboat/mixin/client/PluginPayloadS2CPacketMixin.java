@@ -4,6 +4,7 @@ import com.saintgeorgee.partyboat.PartyBoatCombinedInputPayload;
 import com.saintgeorgee.partyboat.PartyBoatProtocol;
 import com.saintgeorgee.partyboat.client.PartyBoatClientState;
 import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.listener.ClientCommonPacketListener;
 import net.minecraft.network.packet.CustomPayload;
@@ -35,7 +36,12 @@ public abstract class PluginPayloadS2CPacketMixin {
 	@Inject(method = "apply", at = @At("HEAD"), cancellable = true)
 	private void partyboat$handlePaperPayload(ClientCommonPacketListener listener, CallbackInfo ci) {
 		if (payload() instanceof PartyBoatCombinedInputPayload combinedInput) {
-			PartyBoatClientState.receiveCombinedInput(combinedInput.boatEntityId(), combinedInput.input());
+			MinecraftClient client = MinecraftClient.getInstance();
+			client.execute(() -> {
+				if (client.getNetworkHandler() == listener) {
+					PartyBoatClientState.receiveCombinedInput(combinedInput.boatEntityId(), combinedInput.input(), combinedInput.hostSteers());
+				}
+			});
 			ci.cancel();
 		}
 	}

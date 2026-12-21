@@ -42,7 +42,7 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 	private static final long INVITE_LIFETIME_MILLIS = 120_000L;
 	private static final int PARTIES_PER_PAGE = 45;
 
-	private final Set<UUID> moddedPlayers = new HashSet<>();
+	private final Map<UUID, Integer> clientVersions = new HashMap<>();
 	private final Map<UUID, PendingInvite> invitesByTarget = new HashMap<>();
 	private final Map<UUID, PartyBoatParty> partiesByPlayer = new HashMap<>();
 	private boolean partyBoatEnabled;
@@ -71,7 +71,7 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 		}
 		partiesByPlayer.clear();
 		invitesByTarget.clear();
-		moddedPlayers.clear();
+		clientVersions.clear();
 		getServer().getMessenger().unregisterIncomingPluginChannel(this);
 		getServer().getMessenger().unregisterOutgoingPluginChannel(this);
 	}
@@ -79,12 +79,13 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 	@Override
 	public void onPluginMessageReceived(String channel, Player player, byte[] message) {
 		if (PartyBoatProtocol.HELLO_CHANNEL.equals(channel)) {
-			if (readVarInt(message) == PartyBoatProtocol.VERSION) {
-				moddedPlayers.add(player.getUniqueId());
+			int version = readVarInt(message);
+			if (version == 1 || version == PartyBoatProtocol.VERSION) {
+				clientVersions.put(player.getUniqueId(), version);
 			}
 			return;
 		}
-		if (!PartyBoatProtocol.INPUT_CHANNEL.equals(channel) || message.length != 4 || !moddedPlayers.contains(player.getUniqueId())) {
+		if (!PartyBoatProtocol.INPUT_CHANNEL.equals(channel) || message.length != 4 || !hasPartyBoatMod(player)) {
 			return;
 		}
 		PartyBoatParty party = partiesByPlayer.get(player.getUniqueId());
@@ -104,7 +105,7 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 			return true;
 		}
 		if (args.length == 0) {
-			message(player, Component.text("Use /partyboat invite <player>, /partyboat accept, or /partyboat leave.", NamedTextColor.WHITE));
+			message(player, "Use /partyboat invite <player>, accept, decline, switch or leave.");
 			return true;
 		}
 		if (!partyBoatEnabled && !(args.length == 1 && args[0].equalsIgnoreCase("operator") && player.isOp())) {
@@ -117,6 +118,10 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 		}
 		if (args.length == 1 && args[0].equalsIgnoreCase("decline")) {
 			declineInvite(player);
+			return true;
+		}
+		if (args.length == 1 && args[0].equalsIgnoreCase("switch")) {
+			switchControls(player);
 			return true;
 		}
 		if (args.length == 1 && args[0].equalsIgnoreCase("leave")) {
@@ -147,7 +152,7 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 	@Override
 	public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
 		if (args.length == 1) {
-			return List.of("invite", "accept", "decline", "leave", "operator");
+			return List.of("invite", "accept", "decline", "switch", "leave", "operator");
 		}
 		if (args.length == 2 && args[0].equalsIgnoreCase("invite")) {
 			List<String> options = new ArrayList<>();
@@ -169,7 +174,7 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 	@EventHandler
 	private void onPlayerQuit(PlayerQuitEvent event) {
 		UUID playerUuid = event.getPlayer().getUniqueId();
-		moddedPlayers.remove(playerUuid);
+		clientVersions.remove(playerUuid);
 		invitesByTarget.remove(playerUuid);
 		invitesByTarget.entrySet().removeIf(entry -> entry.getValue().hostUuid().equals(playerUuid));
 		leaveParty(event.getPlayer(), null);
@@ -241,11 +246,32 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 		partiesByPlayer.put(host.getUniqueId(), party);
 		partiesByPlayer.put(member.getUniqueId(), party);
 		message(host, Component.text(member.getName(), NamedTextColor.AQUA)
-				.append(Component.text(" joined your Party Boat. You control W/S; they control A/D.", NamedTextColor.WHITE)));
+				.append(Component.text(" joined your Party Boat. Regular: you steer (A/D).", NamedTextColor.WHITE)));
 		message(member, Component.text("Joined ", NamedTextColor.WHITE)
 				.append(Component.text(host.getName(), NamedTextColor.AQUA))
-				.append(Component.text("'s Party Boat. You control A/D; host controls W/S.", NamedTextColor.WHITE)));
+				.append(Component.text("'s Party Boat. Regular: you control throttle (W/S).", NamedTextColor.WHITE)));
 		ensureMemberMounted(party);
+	}
+
+	private void switchControls(Player player) {
+		PartyBoatParty party = partiesByPlayer.get(player.getUniqueId());
+		if (party == null) {
+			message(player, "You are not in a Party Boat party.");
+			return;
+		}
+		if (!party.hostUuid().equals(player.getUniqueId())) {
+			message(player, "Only the host can switch controls.");
+			return;
+		}
+		party.switchControls();
+		Player member = getServer().getPlayer(party.memberUuid());
+		String stance = party.hostSteers() ? "Regular" : "Goofy";
+		String steer = stance + ": you steer (A/D).";
+		String throttle = stance + ": you control throttle (W/S).";
+		message(player, party.hostSteers() ? steer : throttle);
+		if (member != null) {
+			message(member, party.hostSteers() ? throttle : steer);
+		}
 	}
 
 	private void declineInvite(Player member) {
@@ -334,7 +360,7 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 	}
 
 	private boolean hasPartyBoatMod(Player player) {
-		return moddedPlayers.contains(player.getUniqueId());
+		return clientVersions.containsKey(player.getUniqueId());
 	}
 
 	private boolean hasOutgoingInvite(UUID hostUuid) {
@@ -516,6 +542,11 @@ public final class PartyBoatPaperPlugin extends JavaPlugin implements Listener, 
 		output.write(input.back() ? 1 : 0);
 		output.write(input.left() ? 1 : 0);
 		output.write(input.right() ? 1 : 0);
+		// Older drivers consume all four server keys and expect no extra bytes.
+		if (clientVersions.get(player.getUniqueId()) >= 2) {
+			PartyBoatParty party = partiesByPlayer.get(player.getUniqueId());
+			output.write(party != null && party.hostSteers() ? 1 : 0);
+		}
 		player.sendPluginMessage(this, PartyBoatProtocol.COMBINED_INPUT_CHANNEL, output.toByteArray());
 	}
 
